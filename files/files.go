@@ -2,6 +2,7 @@ package files
 
 import (
 	"archive/zip"
+	"encoding/base64"
 	"fmt"
 	"io"
 	"mime"
@@ -88,4 +89,26 @@ func AddReaderToZip(zipWriter *zip.Writer, filePath string, reader io.Reader) er
 	}
 
 	return nil
+}
+
+// Base64Reader decodes a base64-encoded string and returns a bytes.Reader for the decoded data.
+// Returns an error if the base64 decoding fails.
+// func Base64Reader(b64data string) (*bytes.Reader, error) {
+// 	xlsxb, err := base64.StdEncoding.DecodeString(b64data)
+
+// 	if err != nil {
+// 		return nil, err
+// 	}
+
+// 	reader := bytes.NewReader(xlsxb)
+
+// 	return reader, nil
+// }
+
+func Base64Reader(b64data string) io.Reader {
+	return base64.NewDecoder(base64.StdEncoding, strings.NewReader(b64data))
+}
+
+func Base64UrlReader(b64data string) io.Reader {
+	return base64.NewDecoder(base64.URLEncoding, strings.NewReader(b64data))
 }

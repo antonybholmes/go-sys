@@ -1,8 +1,8 @@
 package dataframe
 
 import (
-	"bytes"
 	"errors"
+	"io"
 	"strings"
 
 	"github.com/antonybholmes/go-sys/log"
@@ -16,7 +16,7 @@ type DataFrame struct {
 	Data       [][]string `json:"data"`
 }
 
-func XlsxSheetNames(reader *bytes.Reader) ([]string, error) {
+func XlsxSheetNames(reader io.Reader) ([]string, error) {
 
 	f, err := excelize.OpenReader(reader) // .OpenFile("Book1.xlsx")
 
@@ -40,7 +40,7 @@ func XlsxSheetNames(reader *bytes.Reader) ([]string, error) {
 }
 
 // Convert the first sheet of an excel file into a json representation
-func XlsxToDataFrame(reader *bytes.Reader,
+func XlsxToDataFrame(reader io.Reader,
 	sheet string,
 	indexes int,
 	headers int,
@@ -143,3 +143,7 @@ func XlsxToDataFrame(reader *bytes.Reader,
 
 	return &ret, nil
 }
+
+// func MakeXlsxReader(b64data string) (*bytes.Reader, error) {
+// 	return files.Base64UrlReader(b64data)
+// }
