@@ -1,7 +1,6 @@
 package dataframe
 
 import (
-	"errors"
 	"io"
 	"strings"
 
@@ -9,12 +8,23 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-type DataFrame struct {
-	IndexNames []string   `json:"indexNames"`
-	Index      [][]string `json:"index"`
-	Columns    [][]string `json:"columns"`
-	Data       [][]string `json:"data"`
-}
+type (
+	DataFrame struct {
+		IndexNames []string   `json:"indexNames"`
+		Index      [][]string `json:"index"`
+		Columns    [][]string `json:"columns"`
+		Data       [][]string `json:"data"`
+	}
+
+	XlsxReq struct {
+		Sheet          int  `json:"sheet" form:"sheet,default=0" binding:"min=0"`
+		Headers        int  `json:"headers" form:"headers,default=0" binding:"min=0"`
+		Indexes        int  `json:"indexes" form:"indexes,default=0" binding:"min=0"`
+		SkipRows       int  `json:"skipRows" form:"skipRows,default=0" binding:"min=0"`
+		TrimWhitespace bool `json:"trimWhitespace" form:"trimWhitespace,default=true"`
+		//Xlsx           string `json:"b64xlsx"`
+	}
+)
 
 func XlsxSheetNames(reader io.Reader) ([]string, error) {
 
@@ -41,11 +51,7 @@ func XlsxSheetNames(reader io.Reader) ([]string, error) {
 
 // Convert the first sheet of an excel file into a json representation
 func XlsxToDataFrame(reader io.Reader,
-	sheet string,
-	indexes int,
-	headers int,
-	skipRows int,
-	trimWhitespace bool) (*DataFrame, error) {
+	params *XlsxReq) (*DataFrame, error) {
 
 	f, err := excelize.OpenReader(reader) // .OpenFile("Book1.xlsx")
 
@@ -64,60 +70,59 @@ func XlsxToDataFrame(reader io.Reader,
 
 	// Always pick the first sheet
 
-	if sheet == "" {
-		sheet = f.GetSheetName(0)
-	}
+	sheetName := f.GetSheetName(params.Sheet)
 
-	if sheet == "" {
-		return nil, errors.New("no sheets")
+	// To be safe, if the requested sheet index is invalid, default to the first sheet.
+	if sheetName == "" {
+		sheetName = f.GetSheetName(0)
 	}
 
 	// Get all the rows in the Sheet1.
-	rows, err := f.GetRows(sheet)
+	rows, err := f.GetRows(sheetName)
 
 	if err != nil {
 		return nil, err
 	}
 
-	headers = max(0, headers)
-	indexes = max(0, indexes)
-	skipRows = max(0, skipRows)
+	//params.Headers = max(0, params.Headers)
+	//params.Indexes = max(0, params.Indexes)
+	//params.SkipRows = max(0, params.SkipRows)
 
 	// rows we don't care about
-	rows = rows[skipRows:]
+	rows = rows[params.SkipRows:]
 
-	colStart := indexes
+	colStart := params.Indexes
 	colCount := len(rows[0]) - colStart
 
 	//dataStart := max(header+1, 0)
 
 	columns := make([][]string, 0, colCount)
 
-	if headers > 0 {
+	if params.Headers > 0 {
 		for c := range colCount {
-			columns = append(columns, make([]string, headers))
+			columns = append(columns, make([]string, params.Headers))
 
-			for r := range headers {
+			for r := range params.Headers {
 				columns[c][r] = rows[r][colStart+c]
 
-				if trimWhitespace {
+				if params.TrimWhitespace {
 					columns[c][r] = strings.TrimSpace(columns[c][r])
 				}
 			}
 		}
 	}
 
-	indexNames := make([]string, 0, indexes)
+	indexNames := make([]string, 0, params.Indexes)
 
-	if headers > 0 && indexes > 0 {
-		indexNames = rows[headers-1][0:indexes]
+	if params.Headers > 0 && params.Indexes > 0 {
+		indexNames = rows[params.Headers-1][0:params.Indexes]
 	}
 
 	// remove headers
-	rows = rows[headers:]
+	rows = rows[params.Headers:]
 	rowCount := len(rows)
 
-	//log.Debug().Msgf("xlsx: %d %d %d", len(rows), headers, indexes)
+	//log.Debug().Msgf("xlsx: %d %d %d", len(rows), params.Headers, params.Indexes)
 
 	indexData := make([][]string, 0, rowCount)
 
@@ -128,11 +133,11 @@ func XlsxToDataFrame(reader io.Reader,
 	data := make([][]string, rowCount)
 
 	for ri, row := range rows {
-		if indexes > 0 {
-			indexData = append(indexData, row[0:indexes])
+		if params.Indexes > 0 {
+			indexData = append(indexData, row[0:params.Indexes])
 		}
 
-		data[ri] = row[indexes:]
+		data[ri] = row[params.Indexes:]
 	}
 
 	ret := DataFrame{
