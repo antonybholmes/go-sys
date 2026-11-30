@@ -2,9 +2,11 @@ package dataframe
 
 import (
 	"io"
+	"strconv"
 	"strings"
 
 	"github.com/antonybholmes/go-sys/log"
+	basemath "github.com/antonybholmes/go-sys/math"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -13,15 +15,16 @@ type (
 		IndexNames []string   `json:"indexNames"`
 		Index      [][]string `json:"index"`
 		Columns    [][]string `json:"columns"`
-		Data       [][]string `json:"data"`
+		Data       [][]any    `json:"data"`
 	}
 
 	XlsxReq struct {
-		Sheet          int  `json:"sheet" form:"sheet,default=0" binding:"min=0"`
-		Headers        int  `json:"headers" form:"headers,default=0" binding:"min=0"`
-		Indexes        int  `json:"indexes" form:"indexes,default=0" binding:"min=0"`
-		SkipRows       int  `json:"skipRows" form:"skipRows,default=0" binding:"min=0"`
-		TrimWhitespace bool `json:"trimWhitespace" form:"trimWhitespace,default=true"`
+		Sheet   int `json:"sheet" form:"sheet,default=0" binding:"min=0"`
+		Headers int `json:"headers" form:"headers,default=0" binding:"min=0"`
+		Indexes int `json:"indexes" form:"indexes,default=0" binding:"min=0"`
+		// Number of rows to skip at the beginning of the sheet
+		Skip int  `json:"skip" form:"skip,default=0" binding:"min=0"`
+		Trim bool `json:"trim" form:"trim,default=true"`
 		//Xlsx           string `json:"b64xlsx"`
 	}
 )
@@ -89,7 +92,7 @@ func XlsxToDataFrame(reader io.Reader,
 	//params.SkipRows = max(0, params.SkipRows)
 
 	// rows we don't care about
-	rows = rows[params.SkipRows:]
+	rows = rows[params.Skip:]
 
 	colStart := params.Indexes
 	colCount := len(rows[0]) - colStart
@@ -105,7 +108,7 @@ func XlsxToDataFrame(reader io.Reader,
 			for r := range params.Headers {
 				columns[c][r] = rows[r][colStart+c]
 
-				if params.TrimWhitespace {
+				if params.Trim {
 					columns[c][r] = strings.TrimSpace(columns[c][r])
 				}
 			}
@@ -130,14 +133,37 @@ func XlsxToDataFrame(reader io.Reader,
 	// 	indexData[i] = make([]string, indexes)
 	// }
 
-	data := make([][]string, rowCount)
+	data := make([][]any, rowCount)
 
 	for ri, row := range rows {
-		if params.Indexes > 0 {
-			indexData = append(indexData, row[0:params.Indexes])
+		if colStart > 0 {
+			indexData = append(indexData, row[0:colStart])
 		}
 
-		data[ri] = row[params.Indexes:]
+		rowData := make([]any, colCount)
+
+		// if users stupidly miss values we can still process
+		// row by row, we only process up to the available columns
+		rowColCount := basemath.Min(len(row)-colStart, colCount)
+
+		for ci := range rowColCount {
+			v := row[colStart+ci]
+			if params.Trim {
+				v = strings.TrimSpace(v)
+			}
+
+			// Try to use correct numeric type if possible
+			if num, err := strconv.ParseInt(v, 10, 64); err == nil {
+				rowData[ci] = num
+			} else if num, err := strconv.ParseFloat(v, 64); err == nil {
+				rowData[ci] = num
+			} else {
+				rowData[ci] = v
+			}
+		}
+
+		// append rowData to data
+		data[ri] = rowData
 	}
 
 	ret := DataFrame{
