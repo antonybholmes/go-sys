@@ -89,3 +89,22 @@ func GetTime(name string, unit time.Duration, def time.Duration) time.Duration {
 
 	return def
 }
+
+// EnvOr returns the value of the environment variable or a fallback if it is empty.
+func EnvOr(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
+}
+
+// EnvMust returns the value of the environment variable or a fallback if it is empty.
+// If both are empty, it logs a fatal error to force user to create setting
+func EnvMust(key, fallback string) string {
+	value := EnvOr(key, fallback)
+
+	if value == "" {
+		log.Fatal().Msgf("environment variable %s is required", key)
+	}
+	return value
+}
