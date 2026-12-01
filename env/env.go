@@ -98,9 +98,9 @@ func EnvOr(key, fallback string) string {
 	return fallback
 }
 
-// EnvMust returns the value of the environment variable or a fallback if it is empty.
+// EnvOrMust returns the value of the environment variable or a fallback if it is empty.
 // If both are empty, it logs a fatal error to force user to create setting
-func EnvMust(key, fallback string) string {
+func EnvOrMust(key, fallback string) string {
 	value := EnvOr(key, fallback)
 
 	if value == "" {

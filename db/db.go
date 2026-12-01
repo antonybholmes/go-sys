@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/antonybholmes/go-sys/collections"
+	basemath "github.com/antonybholmes/go-sys/math"
 )
 
 type (
@@ -25,6 +26,11 @@ type (
 		PageSize int `json:"pageSize"`
 		Pages    int `json:"pages"`
 	}
+
+	RecordPage struct {
+		PageSize int `json:"pageSize"`
+		Page     int `json:"page"`
+	}
 )
 
 const (
@@ -38,7 +44,13 @@ const (
 	PostgresDB = "postgres"
 	MySQLDB    = "mysql"
 	BlankUUID  = "00000000-0000-0000-0000-000000000000"
-	MaxIds     = 100
+	//MaxIds     = 100
+
+	MaxPageSize = 100
+)
+
+var (
+	DefaultRecordPage = NewRecordPage(1, MaxPageSize)
 )
 
 func MakeInSql(query string, placeholder string, ids []string, namedArgs *[]any) string {
@@ -47,7 +59,7 @@ func MakeInSql(query string, placeholder string, ids []string, namedArgs *[]any)
 	// (:is_admin = 1 OR p.name IN (<<PERMISSIONS>>))
 
 	// limit permissions to MAX_PERMISSIONS
-	ids = collections.TruncateSlice(ids, MaxIds)
+	ids = collections.TruncateSlice(ids, MaxPageSize)
 
 	inPlaceholders := make([]string, len(ids))
 
@@ -62,4 +74,11 @@ func MakeInSql(query string, placeholder string, ids []string, namedArgs *[]any)
 
 	return strings.Replace(query, placeholder, clause, 1)
 
+}
+
+func NewRecordPage(page int, pageSize int) *RecordPage {
+	return &RecordPage{
+		Page:     basemath.Max(page, 1),
+		PageSize: basemath.Clamp(pageSize, 1, MaxPageSize),
+	}
 }
