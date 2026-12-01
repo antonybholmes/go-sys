@@ -3,27 +3,38 @@ package log
 import (
 	"fmt"
 	"io"
+
 	"os"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/rs/zerolog"
+	zlog "github.com/rs/zerolog/log"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
 
 var (
-	logger   *zerolog.Logger
-	appName  = "app"
-	env      = os.Getenv("APP_ENV")
+	instance zerolog.Logger
 	initOnce sync.Once
-	mu       sync.Mutex
+	appName  = "app"
+
+	initialized bool
+	mu          sync.Mutex
 )
 
-// initLogger initializes the logger only once
 func initLogger() {
+	mu.Lock()
+	defer mu.Unlock()
+	initLoggerLocked()
+}
 
-	if strings.HasPrefix(strings.ToLower(env), "prod") {
+func initLoggerLocked() {
+	isProd := strings.HasPrefix(strings.ToLower(os.Getenv("APP_ENV")), "prod")
+
+	var out io.Writer = os.Stderr
+
+	if isProd {
 		zerolog.SetGlobalLevel(zerolog.InfoLevel)
 
 		fileLogger := &lumberjack.Logger{
@@ -34,38 +45,55 @@ func initLogger() {
 			Compress:   true,
 		}
 
-		multi := io.MultiWriter(os.Stderr, fileLogger)
-		l := zerolog.New(multi).With().Timestamp().Logger()
-		logger = &l
+		out = io.MultiWriter(os.Stderr, fileLogger)
 	} else {
 		// run in debug mode
-		consoleWriter := zerolog.ConsoleWriter{
+		out = zerolog.ConsoleWriter{
 			Out:        os.Stderr,
 			TimeFormat: time.RFC3339,
 			FormatLevel: func(l interface{}) string {
 				return fmt.Sprintf("[%s]", l)
 			},
 		}
-		l := zerolog.New(consoleWriter).With().Timestamp().Logger()
-		zerolog.SetGlobalLevel(zerolog.DebugLevel)
-		logger = &l
 	}
+
+	// 2. Configure Log Level (with optional LOG_LEVEL override)
+	level := zerolog.DebugLevel
+	if isProd {
+		level = zerolog.InfoLevel
+	}
+
+	if envLvl, err := zerolog.ParseLevel(os.Getenv("LOG_LEVEL")); err == nil && envLvl != zerolog.NoLevel {
+		level = envLvl
+	}
+	zerolog.SetGlobalLevel(level)
+
+	// 3. Build Logger & Sync Global Default so we can use
+	// zerolog and not call this if we desire to use the global logger directly.
+	instance = zerolog.New(out).With().Timestamp().Logger()
+	zlog.Logger = instance
+	initialized = true
 }
 
 // Instance ensures initialization, no lock needed for reading
 func Instance() *zerolog.Logger {
 	initOnce.Do(initLogger)
-	return logger
+	return &instance
 }
 
-// SetAppName rebuilds logger with a new name (locks to avoid races)
 func SetAppName(name string) {
 	mu.Lock()
 	defer mu.Unlock()
+
+	if name == "" {
+		return
+	}
 	appName = name
 
-	// rebuild logger for new name
-	initLogger()
+	// If Instance() was already called earlier, rebuild the logger with the new name
+	if initialized {
+		initLoggerLocked()
+	}
 }
 
 func SetLogLevel(level zerolog.Level) {

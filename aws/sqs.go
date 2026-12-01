@@ -3,6 +3,8 @@ package aws
 import (
 	"context"
 	"fmt"
+	"net/url"
+	"path"
 	"strconv"
 	"strings"
 
@@ -29,6 +31,7 @@ type (
 		pool            *ants.Pool
 		backoff         *sys.Backoff
 		QueueURL        string
+		QueueName       string
 		Threads         int
 		WaitTimeSecs    int
 		MaxReceiveCount int
@@ -98,8 +101,14 @@ func NewSQSConsumer(client *sqs.Client,
 		return nil, fmt.Errorf("unable to create worker pool with threads %d: %w", threads, err)
 	}
 
+	parsedURL, err := url.Parse(queueURL)
+	if err != nil {
+		panic(err)
+	}
+
 	return &SQSConsumer{
 		QueueURL:        queueURL,
+		QueueName:       path.Base(parsedURL.Path),
 		Threads:         threads,
 		Client:          client,
 		WaitTimeSecs:    waitTimeSecs, // default wait time, can be adjusted
@@ -133,11 +142,19 @@ func (c *SQSConsumer) Consume(ctx context.Context,
 			continue
 		}
 
+		log.Debug().Msgf("received %d SQS messages on %s", len(messageBatch.Messages), c.QueueName)
+
 		// process each message individually using the worker pool
 		for _, message := range messageBatch.Messages {
 			submitErr := c.pool.Submit(func() {
 
 				messageID := GetMessageID(message)
+
+				// immediately delete the message from the queue to prevent redelivery while processing
+				log.Debug().Msgf("deleting SQS message %s", messageID)
+				if err := c.DeleteMessage(ctx, message); err != nil {
+					log.Error().Msgf("error deleting SQS message: %v", err)
+				}
 
 				if message.Body == nil || message.ReceiptHandle == nil {
 					log.Error().Msgf("message %s has no body or receipt handle", messageID)
@@ -167,10 +184,7 @@ func (c *SQSConsumer) Consume(ctx context.Context,
 					return
 				}
 
-				// delete the message from the queue if processed successfully
-				if err := c.DeleteMessage(ctx, message); err != nil {
-					log.Error().Msgf("error deleting SQS message: %v", err)
-				}
+				log.Debug().Msgf("processed SQS message successfully: %s", messageID)
 			})
 
 			if submitErr != nil {
