@@ -39,7 +39,7 @@ func (c *CloudFrontStore) OneHourPresignedURL(path string) (*SignedURL, error) {
 }
 
 // Generate a presigned URL for the given key with the specified expiration time.
-func (c *CloudFrontStore) PresignedURL(path string, expiration time.Time) (*SignedURL, error) {
+func (c *CloudFrontStore) PresignedURL(path string, expiresAt time.Time) (*SignedURL, error) {
 
 	// Url should form cleanly without duplicate slashes
 	// from domain and s3 key
@@ -48,13 +48,13 @@ func (c *CloudFrontStore) PresignedURL(path string, expiration time.Time) (*Sign
 		return nil, err
 	}
 
-	signedURL, err := c.signer.Sign(url, expiration)
+	signedURL, err := c.signer.Sign(url, expiresAt)
 	if err != nil {
 		return nil, err
 	}
 
 	return &SignedURL{
 		URL:       signedURL,
-		ExpiresAt: expiration,
+		ExpiresAt: expiresAt,
 	}, nil
 }
