@@ -106,5 +106,6 @@ func EnvMust(key, fallback string) string {
 	if value == "" {
 		log.Fatal().Msgf("environment variable %s is required", key)
 	}
+
 	return value
 }
