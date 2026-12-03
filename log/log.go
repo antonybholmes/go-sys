@@ -101,9 +101,9 @@ func SetLogLevel(level zerolog.Level) {
 }
 
 // Expose logger methods
-func Debug() *zerolog.Event { return Instance().Debug() }
-func Info() *zerolog.Event  { return Instance().Info() }
-func Warn() *zerolog.Event  { return Instance().Warn() }
-func Error() *zerolog.Event { return Instance().Error() }
-func Fatal() *zerolog.Event { return Instance().Fatal() }
-func Panic() *zerolog.Event { return Instance().Panic() }
+func Debug() *zerolog.Event { return zlog.Debug() }
+func Info() *zerolog.Event  { return zlog.Info() }
+func Warn() *zerolog.Event  { return zlog.Warn() }
+func Error() *zerolog.Event { return zlog.Error() }
+func Fatal() *zerolog.Event { return zlog.Fatal() }
+func Panic() *zerolog.Event { return zlog.Panic() }

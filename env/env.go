@@ -4,30 +4,61 @@ import (
 	"os"
 	"sort"
 	"strconv"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/antonybholmes/go-sys/log"
 	"github.com/joho/godotenv"
 )
 
+var (
+	once       sync.Once
+	production bool
+)
+
+// func init() {
+// 	log.Debug().Msgf("loading envs...")
+
+// 	// force loading of .env files
+// 	err := godotenv.Load() //Overload()
+
+// 	if err != nil {
+// 		log.Debug().Msgf("error loading .env file(s)")
+// 	}
+
+// 	// Set production mode based on ENVIRONMENT, ENV, or APP_ENV var
+// 	env := strings.ToLower(EnvOr("ENVIRONMENT", EnvOr("ENV", EnvOr("APP_ENV", ""))))
+// 	production = strings.HasPrefix(env, "prod")
+// }
+
 func init() {
-	log.Debug().Msgf("loading envs...")
-
-	// force reloading
-	err := godotenv.Overload()
-
-	if err != nil {
-		log.Debug().Msgf("error loading .env file(s)")
-	}
-
+	Load()
 }
 
-func Load(file string) {
-	godotenv.Load(file)
+func Load(filenames ...string) {
+	once.Do(func() {
+		log.Debug().Msgf("loading envs...")
+
+		_ = godotenv.Load(filenames...)
+
+		env := strings.TrimSpace(strings.ToLower(
+			EnvOr("ENVIRONMENT", EnvOr("ENV", EnvOr("APP_ENV", ""))),
+		))
+		production = strings.HasPrefix(env, "prod")
+	})
 }
+
+// IsProduction returns whether the app is running in production mode.
+func IsProduction() bool {
+	return production
+}
+
+// func Load(file string) {
+// 	godotenv.Load(file)
+// }
 
 func Ls() {
-
 	envs := os.Environ()
 
 	sort.Strings(envs)
@@ -41,41 +72,59 @@ func Get(name string) string {
 	return os.Getenv(name)
 }
 
-func GetStr(name string, def string) string {
-	ret := Get(name)
+func GetInt(name string, fallback int) int {
+	v := Get(name)
 
-	if ret != "" {
-		return ret
+	if v != "" {
+		c, err := strconv.Atoi(v)
+
+		if err == nil {
+			return c
+		}
 	}
 
-	return def
+	return fallback
 }
 
-func GetUint32(name string, def uint) uint {
+func GetUint64(name string, fallback uint64) uint64 {
+	v := Get(name)
+
+	if v != "" {
+		c, err := strconv.ParseUint(v, 10, 64)
+
+		if err == nil {
+			return c
+		}
+	}
+
+	return fallback
+}
+
+func GetUint32(name string, fallback uint32) uint32 {
 	v := Get(name)
 
 	if v != "" {
 		c, err := strconv.ParseUint(v, 10, 32)
 
 		if err == nil {
-			return uint(c)
+			return uint32(c)
 		}
 	}
 
-	return def
+	return uint32(fallback)
 }
 
 // Interpret an env variable as a duration or return
 // a default if the variable is not found
-func GetMin(name string, def time.Duration) time.Duration {
-	return GetTime(name, time.Minute, def)
+func GetMin(name string, fallback time.Duration) time.Duration {
+	return GetTime(name, time.Minute, fallback)
 }
 
-func GetHour(name string, def time.Duration) time.Duration {
-	return GetTime(name, time.Hour, def)
+func GetHour(name string, fallback time.Duration) time.Duration {
+	return GetTime(name, time.Hour, fallback)
 }
 
-func GetTime(name string, unit time.Duration, def time.Duration) time.Duration {
+func GetTime(name string, unit time.Duration, fallback time.Duration) time.Duration {
 	v := Get(name)
 
 	if v != "" {
@@ -87,7 +136,7 @@ func GetTime(name string, unit time.Duration, def time.Duration) time.Duration {
 		}
 	}
 
-	return def
+	return fallback
 }
 
 // EnvOr returns the value of the environment variable or a fallback if it is empty.
