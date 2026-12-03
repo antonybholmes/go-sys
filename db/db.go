@@ -20,16 +20,16 @@ type (
 		IdEntity
 	}
 
-	// For returning record counts and pagination metadata.
-	RecordStats struct {
-		Count    int `json:"count"`
-		PageSize int `json:"pageSize"`
-		Pages    int `json:"pages"`
-	}
-
 	RecordPage struct {
 		PageSize int `json:"pageSize"`
 		Page     int `json:"page"`
+	}
+
+	// For returning record counts and pagination metadata.
+	RecordStats struct {
+		PageSize int `json:"pageSize"`
+		Count    int `json:"count"`
+		Pages    int `json:"pages"`
 	}
 )
 
@@ -80,5 +80,15 @@ func NewRecordPage(page int, pageSize int) *RecordPage {
 	return &RecordPage{
 		Page:     basemath.Max(page, 1),
 		PageSize: basemath.Clamp(pageSize, 1, MaxPageSize),
+	}
+}
+
+func NewRecordStats(count int, pageSize int) *RecordStats {
+	pageSize = basemath.Clamp(pageSize, 1, MaxPageSize)
+
+	return &RecordStats{
+		Count:    count,
+		PageSize: pageSize,
+		Pages:    (count + pageSize - 1) / pageSize,
 	}
 }
