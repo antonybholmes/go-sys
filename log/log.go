@@ -5,11 +5,11 @@ import (
 	"io"
 
 	"os"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/rs/zerolog"
+	"github.com/rs/zerolog/log"
 	zlog "github.com/rs/zerolog/log"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
@@ -30,7 +30,9 @@ func initLogger() {
 }
 
 func initLoggerLocked() {
-	isProd := strings.HasPrefix(strings.ToLower(os.Getenv("APP_ENV")), "prod")
+	isProd := true //strings.HasPrefix(strings.ToLower(os.Getenv("APP_ENV")), "prod")
+
+	log.Info().Bool("isProd", isProd).Msg("Initializing logger")
 
 	var out io.Writer = os.Stderr
 
@@ -88,6 +90,7 @@ func SetAppName(name string) {
 	if name == "" {
 		return
 	}
+
 	appName = name
 
 	// If Instance() was already called earlier, rebuild the logger with the new name
@@ -101,9 +104,26 @@ func SetLogLevel(level zerolog.Level) {
 }
 
 // Expose logger methods
-func Debug() *zerolog.Event { return zlog.Debug() }
-func Info() *zerolog.Event  { return zlog.Info() }
-func Warn() *zerolog.Event  { return zlog.Warn() }
-func Error() *zerolog.Event { return zlog.Error() }
-func Fatal() *zerolog.Event { return zlog.Fatal() }
-func Panic() *zerolog.Event { return zlog.Panic() }
+func Debug() *zerolog.Event {
+	return Instance().Debug()
+}
+
+func Info() *zerolog.Event {
+	return Instance().Info()
+}
+
+func Warn() *zerolog.Event {
+	return Instance().Warn()
+}
+
+func Error() *zerolog.Event {
+	return Instance().Error()
+}
+
+func Fatal() *zerolog.Event {
+	return Instance().Fatal()
+}
+
+func Panic() *zerolog.Event {
+	return Instance().Panic()
+}
