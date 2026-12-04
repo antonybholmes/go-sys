@@ -3,6 +3,7 @@ package log
 import (
 	"fmt"
 	"io"
+	"strings"
 
 	"os"
 	"sync"
@@ -29,8 +30,22 @@ func initLogger() {
 	initLoggerLocked()
 }
 
+// EnvOr returns the value of the environment variable or a fallback if it is empty.
+func EnvOr(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
+}
+
+func IsProd() bool {
+	return strings.HasPrefix(strings.TrimSpace(strings.ToLower(
+		EnvOr("ENVIRONMENT", EnvOr("ENV", EnvOr("APP_ENV", ""))),
+	)), "prod")
+}
+
 func initLoggerLocked() {
-	isProd := true //strings.HasPrefix(strings.ToLower(os.Getenv("APP_ENV")), "prod")
+	isProd := IsProd() //strings.HasPrefix(strings.ToLower(os.Getenv("APP_ENV")), "prod")
 
 	log.Info().Bool("isProd", isProd).Msg("Initializing logger")
 
