@@ -81,61 +81,91 @@ func XlsxToDataFrame(reader io.Reader,
 	}
 
 	// Get all the rows in the Sheet1.
-	rows, err := f.GetRows(sheetName)
+	rows, err := f.Rows(sheetName)
 
 	if err != nil {
 		return nil, err
 	}
 
+	defer rows.Close()
+
 	//params.Headers = max(0, params.Headers)
 	//params.Indexes = max(0, params.Indexes)
 	//params.SkipRows = max(0, params.SkipRows)
 
-	// rows we don't care about
-	rows = rows[params.Skip:]
+	// rows we don't care about but we stop
+	// one before the header row
+	for i := 0; i < params.Skip && rows.Next(); i++ {
+		// Advance to the next row to skip it
+	}
+
+	//
+	// deal with the header
+	//
+
+	row, err := rows.Columns()
+	if err != nil {
+		return nil, err
+	}
 
 	colStart := params.Indexes
-	colCount := len(rows[0]) - colStart
+	colCount := len(row) - colStart
 
 	//dataStart := max(header+1, 0)
 
 	columns := make([][]string, 0, colCount)
 
 	if params.Headers > 0 {
-		for c := range colCount {
+		for range colCount {
 			columns = append(columns, make([]string, params.Headers))
+		}
 
-			for r := range params.Headers {
-				columns[c][r] = rows[r][colStart+c]
+		for r := range params.Headers {
+			if !rows.Next() {
+				break
+			}
+
+			row, err := rows.Columns()
+			if err != nil {
+				return nil, err
+			}
+
+			for c := range colCount {
+				idx := colStart + c
+
+				// skip col if cols missing in this row
+				if idx >= len(row) {
+					continue
+				}
+
+				v := row[idx]
 
 				if params.Trim {
-					columns[c][r] = strings.TrimSpace(columns[c][r])
+					v = strings.TrimSpace(v)
 				}
+
+				columns[c][r] = v
 			}
+
 		}
 	}
 
 	indexNames := make([]string, 0, params.Indexes)
 
 	if params.Headers > 0 && params.Indexes > 0 {
-		indexNames = rows[params.Headers-1][0:params.Indexes]
+		indexNames = row[0:params.Indexes]
 	}
 
-	// remove headers
-	rows = rows[params.Headers:]
-	rowCount := len(rows)
+	indexData := make([][]string, 0, 1000)
 
-	//log.Debug().Msgf("xlsx: %d %d %d", len(rows), params.Headers, params.Indexes)
+	data := make([][]any, 0, 1000)
 
-	indexData := make([][]string, 0, rowCount)
+	for rows.Next() {
+		row, err := rows.Columns()
+		if err != nil {
+			return nil, err
+		}
 
-	// for i := range rowCount {
-	// 	indexData[i] = make([]string, indexes)
-	// }
-
-	data := make([][]any, rowCount)
-
-	for ri, row := range rows {
 		if colStart > 0 {
 			indexData = append(indexData, row[0:colStart])
 		}
@@ -163,7 +193,11 @@ func XlsxToDataFrame(reader io.Reader,
 		}
 
 		// append rowData to data
-		data[ri] = rowData
+		data = append(data, rowData)
+	}
+
+	if err := rows.Error(); err != nil {
+		return nil, err
 	}
 
 	ret := DataFrame{
