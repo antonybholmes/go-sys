@@ -158,3 +158,13 @@ func EnvOrMust(key, fallback string) string {
 
 	return value
 }
+
+func EnvMust(key string) string {
+	value := os.Getenv(key)
+
+	if value == "" {
+		log.Fatal().Msgf("environment variable %s is required", key)
+	}
+
+	return value
+}
