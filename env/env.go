@@ -168,3 +168,12 @@ func EnvMust(key string) string {
 
 	return value
 }
+
+// ProdOrDev returns the production value if the app is running in
+// production mode, otherwise it returns the development value.
+func ProdOrDev(prodValue, devValue string) string {
+	if IsProduction() {
+		return prodValue
+	}
+	return devValue
+}
