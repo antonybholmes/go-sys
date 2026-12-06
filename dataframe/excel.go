@@ -19,6 +19,8 @@ type (
 	}
 
 	XlsxReq struct {
+		// We use an index because sheet names can be strings with spaces
+		// and other characters we don't want to deal with directly.
 		Sheet   int `json:"sheet" form:"sheet,default=0" binding:"min=0"`
 		Headers int `json:"headers" form:"headers,default=0" binding:"min=0"`
 		Indexes int `json:"indexes" form:"indexes,default=0" binding:"min=0"`
@@ -27,6 +29,10 @@ type (
 		Trim bool `json:"trim" form:"trim,default=true"`
 		//Xlsx           string `json:"b64xlsx"`
 	}
+)
+
+const (
+	DefaultGuessRows = 1000
 )
 
 func XlsxSheetNames(reader io.Reader) ([]string, error) {
@@ -62,14 +68,7 @@ func XlsxToDataFrame(reader io.Reader,
 		return nil, err
 	}
 
-	defer func() {
-		// Close the spreadsheet.
-		err := f.Close()
-
-		if err != nil {
-			log.Debug().Msgf("err closing xlsx: %s", err)
-		}
-	}()
+	defer f.Close()
 
 	// Always pick the first sheet
 
@@ -89,18 +88,15 @@ func XlsxToDataFrame(reader io.Reader,
 
 	defer rows.Close()
 
-	//params.Headers = max(0, params.Headers)
-	//params.Indexes = max(0, params.Indexes)
-	//params.SkipRows = max(0, params.SkipRows)
-
-	// rows we don't care about but we stop
-	// one before the header row
+	// skip over the skip rows as we don't care about them
+	// we stop one before the header row so that we can
+	// correctly read the headers next
 	for i := 0; i < params.Skip && rows.Next(); i++ {
 		// Advance to the next row to skip it
 	}
 
 	//
-	// deal with the header
+	// Deal with the header
 	//
 
 	row, err := rows.Columns()
@@ -115,6 +111,8 @@ func XlsxToDataFrame(reader io.Reader,
 
 	columns := make([][]string, 0, colCount)
 
+	indexNames := make([]string, 0, params.Indexes)
+
 	if params.Headers > 0 {
 		for range colCount {
 			columns = append(columns, make([]string, params.Headers))
@@ -128,6 +126,11 @@ func XlsxToDataFrame(reader io.Reader,
 			row, err := rows.Columns()
 			if err != nil {
 				return nil, err
+			}
+
+			// when we encounter the first header row, capture the index names if applicable
+			if r == 0 && params.Headers > 0 && params.Indexes > 0 {
+				indexNames = row[0:params.Indexes]
 			}
 
 			for c := range colCount {
@@ -150,15 +153,14 @@ func XlsxToDataFrame(reader io.Reader,
 		}
 	}
 
-	indexNames := make([]string, 0, params.Indexes)
+	//
+	// Deal with the data rows after the header
+	//
 
-	if params.Headers > 0 && params.Indexes > 0 {
-		indexNames = row[0:params.Indexes]
-	}
+	// Guess a reasonable number of rows
+	indexData := make([][]string, 0, DefaultGuessRows)
 
-	indexData := make([][]string, 0, 1000)
-
-	data := make([][]any, 0, 1000)
+	data := make([][]any, 0, DefaultGuessRows)
 
 	for rows.Next() {
 		row, err := rows.Columns()
@@ -166,15 +168,17 @@ func XlsxToDataFrame(reader io.Reader,
 			return nil, err
 		}
 
+		// if colstart is greater than 0, capture the index columns
 		if colStart > 0 {
 			indexData = append(indexData, row[0:colStart])
 		}
 
-		rowData := make([]any, colCount)
-
 		// if users stupidly miss values we can still process
 		// row by row, we only process up to the available columns
 		rowColCount := basemath.Min(len(row)-colStart, colCount)
+
+		// To store the row data
+		rowData := make([]any, rowColCount)
 
 		for ci := range rowColCount {
 			v := row[colStart+ci]
@@ -208,7 +212,3 @@ func XlsxToDataFrame(reader io.Reader,
 
 	return &ret, nil
 }
-
-// func MakeXlsxReader(b64data string) (*bytes.Reader, error) {
-// 	return files.Base64UrlReader(b64data)
-// }
