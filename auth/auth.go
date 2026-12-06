@@ -48,7 +48,9 @@ func LoadPrivatePEM(file string) (crypto.Signer, error) {
 		return nil, err
 	}
 
-	if strings.Contains(file, "es256") {
+	if strings.Contains(file, "es256") ||
+		strings.Contains(file, "es384") ||
+		strings.Contains(file, "es512") {
 		return jwt.ParseECPrivateKeyFromPEM(pemBytes)
 	}
 
@@ -61,7 +63,9 @@ func LoadPublicPEM(file string) (crypto.PublicKey, error) {
 		return nil, err
 	}
 
-	if strings.Contains(file, "es256") {
+	if strings.Contains(file, "es256") ||
+		strings.Contains(file, "es384") ||
+		strings.Contains(file, "es512") {
 		return jwt.ParseECPublicKeyFromPEM(pemBytes)
 	}
 
