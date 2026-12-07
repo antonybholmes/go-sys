@@ -16,7 +16,7 @@ import (
 type (
 	IDEntity struct {
 		PublicID string `db:"public_id" json:"publicId,omitempty"`
-		ID       int    `json:"id"`
+		ID       int    `db:"id" json:"id,omitempty"`
 	}
 
 	// A UUIDEntity represents an entity with a UUID as its primary identifier.
