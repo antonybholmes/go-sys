@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/antonybholmes/go-sys/collections"
 	basemath "github.com/antonybholmes/go-sys/math"
@@ -13,14 +14,22 @@ import (
 )
 
 type (
-	IdEntity struct {
-		PublicId string `db:"public_id" json:"id,omitempty"`
-		Id       int    `json:"-"`
+	IDEntity struct {
+		PublicID string `db:"public_id" json:"publicId,omitempty"`
+		ID       int    `json:"id"`
+	}
+
+	// A UUIDEntity represents an entity with a UUID as its primary identifier.
+	UUIDEntity struct {
+		ID        string    `db:"id" json:"id"`
+		Name      string    `db:"name" json:"name,omitempty"`
+		CreatedAt time.Time `db:"created_at" json:"created_at"`
+		UpdatedAt time.Time `db:"updated_at" json:"updated_at"`
 	}
 
 	Entity struct {
 		Name string `json:"name"`
-		IdEntity
+		IDEntity
 	}
 
 	RecordPage struct {
