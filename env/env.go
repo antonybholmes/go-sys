@@ -86,6 +86,10 @@ func GetInt(name string, fallback int) int {
 	return fallback
 }
 
+func GetUint(name string, fallback uint) uint {
+	return uint(GetUint64(name, uint64(fallback)))
+}
+
 func GetUint64(name string, fallback uint64) uint64 {
 	v := Get(name)
 

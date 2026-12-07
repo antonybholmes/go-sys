@@ -1,12 +1,15 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
 
 	"github.com/antonybholmes/go-sys/collections"
 	basemath "github.com/antonybholmes/go-sys/math"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type (
@@ -91,4 +94,27 @@ func NewRecordStats(count int, pageSize int) *RecordStats {
 		PageSize: pageSize,
 		Pages:    (count + pageSize - 1) / pageSize,
 	}
+}
+
+// Standardizes running a transaction with proper error handling and rollback on failure.
+func RunTx(ctx context.Context,
+	pool *pgxpool.Pool,
+	fn func(ctx context.Context, tx pgx.Tx) error) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin job transaction: %w", err)
+	}
+
+	defer tx.Rollback(context.Background())
+
+	err = fn(ctx, tx)
+	if err != nil {
+		return fmt.Errorf("run transaction function: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit transaction: %w", err)
+	}
+
+	return nil
 }
