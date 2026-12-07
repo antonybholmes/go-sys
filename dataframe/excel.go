@@ -99,24 +99,18 @@ func XlsxToDataFrame(reader io.Reader,
 	// Deal with the header
 	//
 
-	row, err := rows.Columns()
-	if err != nil {
-		return nil, err
-	}
+	//log.Debug().Msgf("row=%v sheetName=%s", row, sheetName, params.Skip)
 
 	colStart := params.Indexes
-	colCount := len(row) - colStart
+	colCount := -1
 
 	//dataStart := max(header+1, 0)
 
-	columns := make([][]string, 0, colCount)
+	columns := make([][]string, 0, 100)
 
 	indexNames := make([]string, 0, params.Indexes)
 
 	if params.Headers > 0 {
-		for range colCount {
-			columns = append(columns, make([]string, params.Headers))
-		}
 
 		for r := range params.Headers {
 			if !rows.Next() {
@@ -130,6 +124,13 @@ func XlsxToDataFrame(reader io.Reader,
 
 			// when we encounter the first header row, capture the index names if applicable
 			if r == 0 && params.Headers > 0 && params.Indexes > 0 {
+				// figure out the col count
+				colCount = len(row) - colStart
+
+				for range colCount {
+					columns = append(columns, make([]string, params.Headers))
+				}
+
 				indexNames = row[0:params.Indexes]
 			}
 
