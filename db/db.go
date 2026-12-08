@@ -43,6 +43,11 @@ type (
 		Count    int `json:"count"`
 		Pages    int `json:"pages"`
 	}
+
+	RunTx struct {
+		pool     *pgxpool.Pool
+		readOnly bool
+	}
 )
 
 const (
@@ -105,11 +110,30 @@ func NewRecordStats(count int, pageSize int) *RecordStats {
 	}
 }
 
+// Create a new transaction runner with the given connection pool and read-only flag.
+func NewTxRun(pool *pgxpool.Pool) *RunTx {
+	return &RunTx{
+		pool:     pool,
+		readOnly: false,
+	}
+}
+
+func (t *RunTx) ReadOnly(readOnly bool) *RunTx {
+	t.readOnly = readOnly
+	return t
+}
+
 // Standardizes running a transaction with proper error handling and rollback on failure.
-func RunTx(ctx context.Context,
-	pool *pgxpool.Pool,
-	fn func(ctx context.Context, tx pgx.Tx) error) error {
-	tx, err := pool.Begin(ctx)
+func (t *RunTx) RunTx(ctx context.Context, fn func(ctx context.Context, tx pgx.Tx) error) error {
+	tx, err := t.pool.BeginTx(ctx, pgx.TxOptions{
+		AccessMode: func() pgx.TxAccessMode {
+			if t.readOnly {
+				return pgx.ReadOnly
+			}
+			return pgx.ReadWrite
+		}(),
+	})
+
 	if err != nil {
 		return fmt.Errorf("begin job transaction: %w", err)
 	}
