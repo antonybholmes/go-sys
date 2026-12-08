@@ -14,9 +14,11 @@ import (
 )
 
 type (
-	IDEntity struct {
-		PublicID string `db:"public_id" json:"publicId,omitempty"`
-		ID       int    `db:"id" json:"id,omitempty"`
+	PublicIDEntity struct {
+		// Returns the public Id of the entity as its main id, e.g. a uuid
+		PublicID string `db:"public_id" json:"id,omitempty"`
+		// The internal database ID of the entity, not exposed in JSON.
+		ID int `db:"id" json:"-"`
 	}
 
 	// A UUIDEntity represents an entity with a UUID as its primary identifier.
@@ -29,7 +31,7 @@ type (
 
 	Entity struct {
 		Name string `json:"name"`
-		IDEntity
+		PublicIDEntity
 	}
 
 	RecordPage struct {
@@ -118,6 +120,8 @@ func NewTxRun(pool *pgxpool.Pool) *RunTx {
 	}
 }
 
+// Sets the read-only flag for the transaction runner.
+// If readOnly is true, the transaction will be executed in read-only mode.
 func (t *RunTx) ReadOnly(readOnly bool) *RunTx {
 	t.readOnly = readOnly
 	return t
@@ -140,6 +144,7 @@ func (t *RunTx) RunTx(ctx context.Context, fn func(ctx context.Context, tx pgx.T
 
 	defer tx.Rollback(context.Background())
 
+	// Run our transaction function with the provided context and transaction.
 	err = fn(ctx, tx)
 	if err != nil {
 		return fmt.Errorf("run transaction function: %w", err)
