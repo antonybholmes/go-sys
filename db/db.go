@@ -14,6 +14,10 @@ import (
 )
 
 type (
+	// PublicIDEntity represents an entity with a public ID and an internal database ID.
+	// Only the public ID is exposed in JSON. This is for entries that have both a
+	// public-facing ID and an internal database ID but are designed
+	// to expose only the public ID in JSON, typically a UUID.
 	PublicIDEntity struct {
 		// Returns the public Id of the entity as its main id, e.g. a uuid
 		PublicID string `db:"public_id" json:"id,omitempty"`
