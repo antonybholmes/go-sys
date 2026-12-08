@@ -27,10 +27,10 @@ type (
 
 	// A UUIDEntity represents an entity with a UUID as its primary identifier.
 	UUIDEntity struct {
-		ID        string    `db:"id" json:"id"`
-		Name      string    `db:"name" json:"name,omitempty"`
-		CreatedAt time.Time `db:"created_at" json:"createdAt"`
-		UpdatedAt time.Time `db:"updated_at" json:"updatedAt"`
+		ID        string    `db:"id" json:"id" yaml:"id"`
+		Name      string    `db:"name" json:"name,omitempty" yaml:"name,omitempty"`
+		CreatedAt time.Time `db:"created_at" json:"createdAt" yaml:"createdAt,omitempty"`
+		UpdatedAt time.Time `db:"updated_at" json:"updatedAt" yaml:"updatedAt,omitempty"`
 	}
 
 	Entity struct {
