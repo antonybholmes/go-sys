@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/antonybholmes/go-sys/collections"
 	basemath "github.com/antonybholmes/go-sys/math"
@@ -25,13 +26,25 @@ type (
 		ID int `db:"id" json:"-"`
 	}
 
+	BaseEntity struct {
+		Name        string    `db:"name" json:"name,omitempty" yaml:"name,omitempty"`
+		Description string    `db:"description" json:"description,omitempty" yaml:"description,omitempty"`
+		CreatedAt   time.Time `db:"created_at" json:"createdAt" yaml:"createdAt,omitempty"`
+		UpdatedAt   time.Time `db:"updated_at" json:"updatedAt" yaml:"updatedAt,omitempty"`
+	}
+
 	// A UUIDEntity represents an entity with a UUID as its primary identifier.
 	UUIDEntity struct {
-		ID        string    `db:"id" json:"id" yaml:"id"`
-		Name      string    `db:"name" json:"name,omitempty" yaml:"name,omitempty"`
-		CreatedAt time.Time `db:"created_at" json:"createdAt" yaml:"createdAt,omitempty"`
-		UpdatedAt time.Time `db:"updated_at" json:"updatedAt" yaml:"updatedAt,omitempty"`
+		BaseEntity
+		ID uuid.UUID `db:"id" json:"id" yaml:"id"`
 	}
+
+	// OptionalIDEntity struct {
+	// 	BaseEntity
+	// 	// We allow for the ID to be nil when it is not set. Most of the time
+	// 	// it should be set, but some entities have optional ids
+	// 	ID *uuid.UUID `db:"id" json:"id,omitempty" yaml:"id,omitempty"`
+	// }
 
 	Entity struct {
 		Name string `json:"name"`
