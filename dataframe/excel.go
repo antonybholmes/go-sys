@@ -129,12 +129,13 @@ func XlsxToDataFrame(reader io.Reader,
 				// figure out the col count from the first row regardless
 				colCount = len(row) - colStart
 
-				if params.Headers > 0 && params.Indexes > 0 {
-
+				if params.Headers > 0 {
 					for range colCount {
 						columns = append(columns, make([]string, params.Headers))
 					}
+				}
 
+				if params.Indexes > 0 {
 					indexNames = row[0:params.Indexes]
 				}
 			}
@@ -152,6 +153,8 @@ func XlsxToDataFrame(reader io.Reader,
 				if params.Trim {
 					v = strings.TrimSpace(v)
 				}
+
+				log.Debug().Msgf("row=%d col=%d value=%s", r, c, v)
 
 				columns[c][r] = v
 			}
