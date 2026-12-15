@@ -145,6 +145,7 @@ func (t *RunTx) ReadOnly(readOnly bool) *RunTx {
 }
 
 // Standardizes running a transaction with proper error handling and rollback on failure.
+// Do not call Commit or Rollback inside fn; RunTx handles both automatically.
 func (t *RunTx) RunTx(ctx context.Context, fn func(ctx context.Context, tx pgx.Tx) error) error {
 	tx, err := t.pool.BeginTx(ctx, pgx.TxOptions{
 		AccessMode: func() pgx.TxAccessMode {
@@ -156,7 +157,7 @@ func (t *RunTx) RunTx(ctx context.Context, fn func(ctx context.Context, tx pgx.T
 	})
 
 	if err != nil {
-		return fmt.Errorf("begin job transaction: %w", err)
+		return fmt.Errorf("error creating transaction: %w", err)
 	}
 
 	defer tx.Rollback(context.Background())
