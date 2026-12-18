@@ -10,6 +10,7 @@ import (
 
 	"uuid"
 
+	"github.com/antonybholmes/go-sys/log"
 	gonanoid "github.com/matoous/go-nanoid/v2"
 )
 
@@ -18,22 +19,23 @@ const (
 	DefaultNanoIdLength   = 12
 )
 
-// panics on error or returns value, similar to google's
-// must in uuid but this is generic
+// Wraps a function that returns a value and an error,
+// panicking if the error is non-nil. This can reduce
+// boilerplate error handling in cases where failure is not an option.
 func Must[T any](v T, err error) T {
 	if err != nil {
-		panic(err)
+		log.Fatal().Msgf("must failed: %v", err)
 	}
 	return v
 }
 
-// panics on error for functions that return only error
-func VoidMust(err error) {
-	if err != nil {
-		panic(err)
-	}
+// // panics on error for functions that return only error
+// func VoidMust(err error) {
+// 	if err != nil {
+// 		log.Fatal().Msgf("void must failed: %v", err)
+// 	}
 
-}
+// }
 
 func Map[T, U any](ts []T, f func(T) U) []U {
 	us := make([]U, len(ts))
