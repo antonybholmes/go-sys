@@ -39,6 +39,14 @@ type (
 		ID uuid.UUID `db:"id" json:"id" yaml:"id"`
 	}
 
+	// UUIDEntityNoJSONID represents an entity with a UUID as its primary identifier,
+	// but the ID is not exposed in JSON or YAML. This is for public-facing entities
+	// where the user doesn't need to see the internal UUID.
+	UUIDEntityNoJSONID struct {
+		BaseEntity
+		ID uuid.UUID `db:"id" json:"-" yaml:"-"`
+	}
+
 	// OptionalIDEntity struct {
 	// 	BaseEntity
 	// 	// We allow for the ID to be nil when it is not set. Most of the time
