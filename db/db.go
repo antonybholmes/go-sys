@@ -21,7 +21,7 @@ type (
 	// to expose only the public ID in JSON, typically a UUID.
 	PublicIDEntity struct {
 		// Returns the public Id of the entity as its main id, e.g. a uuid
-		PublicID string `db:"public_id" json:"id,omitempty"`
+		PublicID uuid.UUID `db:"public_id" json:"id,omitempty"`
 		// The internal database ID of the entity, not exposed in JSON.
 		ID int `db:"id" json:"-"`
 	}
@@ -36,16 +36,16 @@ type (
 	// A UUIDEntity represents an entity with a UUID as its primary identifier.
 	UUIDEntity struct {
 		BaseEntity
-		ID uuid.UUID `db:"id" json:"id" yaml:"id"`
+		ID uuid.UUID `db:"id" json:"id,omitempty,omitzero"`
 	}
 
 	// UUIDEntityNoJSONID represents an entity with a UUID as its primary identifier,
 	// but the ID is not exposed in JSON or YAML. This is for public-facing entities
 	// where the user doesn't need to see the internal UUID.
-	UUIDEntityNoJSONID struct {
-		BaseEntity
-		ID uuid.UUID `db:"id" json:"-" yaml:"-"`
-	}
+	// UUIDEntityNoJSONID struct {
+	// 	BaseEntity
+	// 	ID uuid.UUID `db:"id" json:"-" yaml:"-"`
+	// }
 
 	// OptionalIDEntity struct {
 	// 	BaseEntity
