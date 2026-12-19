@@ -171,8 +171,7 @@ func (t *RunTx) Run(ctx context.Context, fn func(ctx context.Context, tx pgx.Tx)
 	defer tx.Rollback(context.Background())
 
 	// Run our transaction function with the provided context and transaction.
-	err = fn(ctx, tx)
-	if err != nil {
+	if err = fn(ctx, tx); err != nil {
 		return fmt.Errorf("run transaction function: %w", err)
 	}
 
