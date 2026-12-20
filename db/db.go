@@ -87,7 +87,7 @@ const (
 
 	PostgresDB = "postgres"
 	MySQLDB    = "mysql"
-	BlankUUID  = "00000000-0000-0000-0000-000000000000"
+	//BlankUUID  = "00000000-0000-0000-0000-000000000000"
 	//MaxIds     = 100
 
 	MaxPageSize = 100
@@ -155,13 +155,14 @@ func (t *RunTx) ReadOnly(readOnly bool) *RunTx {
 // Standardizes running a transaction with proper error handling and rollback on failure.
 // Do not call Commit or Rollback inside fn; Run handles both automatically.
 func (t *RunTx) Run(ctx context.Context, fn func(ctx context.Context, tx pgx.Tx) error) error {
+	accessMode := pgx.ReadWrite
+
+	if t.readOnly {
+		accessMode = pgx.ReadOnly
+	}
+
 	tx, err := t.pool.BeginTx(ctx, pgx.TxOptions{
-		AccessMode: func() pgx.TxAccessMode {
-			if t.readOnly {
-				return pgx.ReadOnly
-			}
-			return pgx.ReadWrite
-		}(),
+		AccessMode: accessMode,
 	})
 
 	if err != nil {
