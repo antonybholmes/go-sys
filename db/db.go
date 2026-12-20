@@ -99,10 +99,6 @@ var (
 )
 
 func MakeInSql(query string, placeholder string, ids []string, namedArgs *[]any) string {
-	//inClause := MakePermissionsInClause(permissions, isAdmin, namedArgs)
-
-	// (:is_admin = 1 OR p.name IN (<<PERMISSIONS>>))
-
 	// limit permissions to MAX_PERMISSIONS
 	ids = collections.TruncateSlice(ids, MaxPageSize)
 
