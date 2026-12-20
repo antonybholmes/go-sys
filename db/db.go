@@ -55,8 +55,8 @@ type (
 	// }
 
 	Entity struct {
-		Name string `json:"name"`
 		PublicIDEntity
+		Name string `json:"name"`
 	}
 
 	RecordPage struct {
@@ -71,6 +71,7 @@ type (
 		Pages    int `json:"pages"`
 	}
 
+	// RunTx represents a transaction runner with a connection pool and read-only flag.
 	RunTx struct {
 		pool     *pgxpool.Pool
 		readOnly bool
