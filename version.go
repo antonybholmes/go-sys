@@ -11,6 +11,7 @@ type VersionInfo struct {
 	Copyright string `json:"copyright"`
 	License   string `json:"license"`
 	Updated   string `json:"updated"`
+	Modified  string `json:"modified"`
 	Build     int    `json:"build"`
 }
 
