@@ -124,6 +124,10 @@ func NewRecordPage(page int, pageSize int) *RecordPage {
 	}
 }
 
+func (r *RecordPage) String() string {
+	return fmt.Sprintf("%d:%d", r.Page, r.PageSize)
+}
+
 func NewRecordStats(count int, pageSize int) *RecordStats {
 	pageSize = basemath.Clamp(pageSize, 1, MaxPageSize)
 
