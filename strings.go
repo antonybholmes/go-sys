@@ -2,7 +2,9 @@ package sys
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
+	"time"
 	"unicode"
 )
 
@@ -52,4 +54,10 @@ func ToCamelCaseKey(s string) string {
 	}
 
 	return strings.Join(words, "")
+}
+
+func Copyright(holder string) string {
+	now := time.Now().Year()
+
+	return "© " + strconv.Itoa(now) + " " + holder + ". All rights reserved."
 }
