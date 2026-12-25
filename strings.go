@@ -56,6 +56,7 @@ func ToCamelCaseKey(s string) string {
 	return strings.Join(words, "")
 }
 
+// Copyright generates a copyright string with the current year and the specified holder.
 func Copyright(holder string) string {
 	now := time.Now().Year()
 
