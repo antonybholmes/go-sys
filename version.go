@@ -7,14 +7,13 @@ import (
 )
 
 type VersionInfo struct {
+	Updated   time.Time `json:"updated"`
 	Name      string    `json:"name"`
 	Version   string    `json:"version"`
 	Copyright string    `json:"copyright"`
 	License   string    `json:"license"`
-	Updated   time.Time `json:"updated"`
-	//Modified  string `json:"modified"`
-	Build int    `json:"build"`
-	Hash  string `json:"hash"`
+	Hash      string    `json:"hash"`
+	Build     int       `json:"build"`
 }
 
 func LoadVersionInfo(path string) (VersionInfo, error) {

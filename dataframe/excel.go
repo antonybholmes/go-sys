@@ -113,7 +113,6 @@ func XlsxToDataFrame(reader io.Reader,
 	indexNames := make([]string, 0, params.Indexes)
 
 	if params.Headers > 0 {
-
 		for r := range params.Headers {
 			if !rows.Next() {
 				break
